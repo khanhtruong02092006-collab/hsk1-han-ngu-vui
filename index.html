@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hán Ngữ Vui — Học Tiếng Trung HSK 1 Cơ Bản</title>
+  <meta name="description" content="Trang web học tiếng Trung cơ bản HSK 1 dành cho người Việt mới bắt đầu với Flashcard 3D, tô màu thanh điệu, phát âm bản xứ, tập viết chữ Hán và mini-game." />
+
+  <!-- Google Fonts: Be Vietnam Pro (Tiếng Việt) & Noto Sans SC (Chữ Hán) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Hanzi Writer CDN cho tính năng tập viết thứ tự nét chữ Hán -->
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Canvas hiệu ứng chúc mừng Confetti -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast thông báo nổi -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Thanh điều hướng trên cùng -->
+  <header class="top-nav">
+    <div class="container nav-inner">
+      <button class="brand" id="btn-brand-home" type="button" aria-label="Về trang chủ">
+        <span class="brand-seal" aria-hidden="true">汉</span>
+        <div class="brand-text">
+          <span class="brand-title">Hán Ngữ Vui</span>
+          <span class="brand-sub">HSK 1 · Cơ bản</span>
+        </div>
+      </button>
+
+      <!-- Điều hướng máy tính -->
+      <nav class="desktop-nav" aria-label="Điều hướng chính">
+        <button class="nav-tab active" data-view="dashboard" type="button">
+          <span class="nav-icon">🏠</span> Tổng quan
+        </button>
+        <button class="nav-tab" data-view="flashcard" type="button">
+          <span class="nav-icon">🃏</span> Flashcard
+        </button>
+        <button class="nav-tab" data-view="writing" type="button">
+          <span class="nav-icon">✍️</span> Tập viết
+        </button>
+        <button class="nav-tab" data-view="quiz" type="button">
+          <span class="nav-icon">🎯</span> Trắc nghiệm
+        </button>
+        <button class="nav-tab" data-view="matching" type="button">
+          <span class="nav-icon">🧩</span> Ghép thẻ
+        </button>
+      </nav>
+
+      <!-- Chỉ số Gamification -->
+      <div class="nav-stats">
+        <div class="stat-pill streak-pill" title="Chuỗi ngày học liên tiếp">
+          <span>🔥</span>
+          <span id="stat-streak">1</span>
+        </div>
+        <div class="stat-pill xp-pill" title="Điểm kinh nghiệm (XP)">
+          <span>⭐</span>
+          <span id="stat-xp">0</span>
+          <span class="xp-label">XP</span>
+        </div>
+        <button class="icon-btn" id="btn-badges" type="button" title="Huy hiệu & Thành tích" aria-label="Huy hiệu">
+          🏆
+          <span class="badge-dot" id="badge-count">0</span>
+        </button>
+        <button class="icon-btn" id="btn-sound-toggle" type="button" title="Bật/Tắt âm thanh hiệu ứng" aria-label="Âm thanh">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="container main-content">
+
+    <!-- ==================== 1. TRANG TỔNG QUAN (DASHBOARD) ==================== -->
+    <section id="view-dashboard" class="view active">
+      <!-- Hero chào mừng & tiến độ tổng -->
+      <div class="hero-card">
+        <div class="hero-left">
+          <div class="hero-badge">✨ Lộ trình HSK 1 chuẩn cho người mới</div>
+          <h1 class="hero-title">Học tiếng Trung nhẹ nhàng mỗi ngày</h1>
+          <p class="hero-desc">
+            8 chủ đề gần gũi, tô màu thanh điệu trực quan, phát âm bản xứ chuẩn xác và tập viết từng nét chữ Hán.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="btn-quick-learn" type="button">
+              🚀 Học tiếp ngay
+            </button>
+            <button class="btn btn-secondary" id="btn-quick-quiz" type="button">
+              🎯 Trắc nghiệm nhanh
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-progress-box">
+          <div class="progress-ring-header">
+            <span class="progress-label">Tiến độ toàn khóa</span>
+            <strong id="overall-percent">0%</strong>
+          </div>
+          <div class="progress-bar-track large">
+            <div class="progress-bar-fill" id="overall-bar" style="width: 0%"></div>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric-item">
+              <strong id="overall-learned">0</strong>
+              <span>Đã thuộc</span>
+            </div>
+            <div class="metric-item">
+              <strong id="overall-review">0</strong>
+              <span>Cần ôn lại</span>
+            </div>
+            <div class="metric-item">
+              <strong id="overall-total">0</strong>
+              <span>Tổng từ vựng</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chú thích màu thanh điệu trực quan -->
+      <div class="tone-legend-card">
+        <div class="tone-legend-header">
+          <div>
+            <h2>🎨 Quy ước màu thanh điệu (Nhấn vào từng thanh để nghe mẫu)</h2>
+            <p>Màu sắc giúp não bộ ghi nhớ thanh điệu tự nhiên mà không cần học vẹt.</p>
+          </div>
+        </div>
+        <div class="tone-pills">
+          <button class="tone-demo-btn tone-bg-1" data-speak="妈" type="button">
+            <span class="tone-mark tone-1">mā</span>
+            <span class="tone-name">Thanh 1 (ˉ)</span>
+            <span class="tone-hint">Cao, đều · Đỏ</span>
+          </button>
+          <button class="tone-demo-btn tone-bg-2" data-speak="麻" type="button">
+            <span class="tone-mark tone-2">má</span>
+            <span class="tone-name">Thanh 2 (ˊ)</span>
+            <span class="tone-hint">Đi lên · Xanh lá</span>
+          </button>
+          <button class="tone-demo-btn tone-bg-3" data-speak="马" type="button">
+            <span class="tone-mark tone-3">mǎ</span>
+            <span class="tone-name">Thanh 3 (ˇ)</span>
+            <span class="tone-hint">Xuống rồi lên · Xanh dương</span>
+          </button>
+          <button class="tone-demo-btn tone-bg-4" data-speak="骂" type="button">
+            <span class="tone-mark tone-4">mà</span>
+            <span class="tone-name">Thanh 4 (ˋ)</span>
+            <span class="tone-hint">Xuống mạnh · Tím</span>
+          </button>
+          <button class="tone-demo-btn tone-bg-5" data-speak="吗" type="button">
+            <span class="tone-mark tone-5">ma</span>
+            <span class="tone-name">Thanh nhẹ (·)</span>
+            <span class="tone-hint">Ngắn, nhẹ · Xám</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thanh tìm kiếm nhanh & Bộ lọc trạng thái -->
+      <div class="search-filter-bar">
+        <div class="search-input-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Tìm nhanh theo Chữ Hán (你好), Pinyin (ni hao / nǐ hǎo), hoặc nghĩa tiếng Việt..."
+            autocomplete="off"
+          />
+          <button class="search-clear hidden" id="btn-search-clear" type="button" aria-label="Xóa tìm kiếm">✕</button>
+        </div>
+
+        <div class="filter-pills" role="group" aria-label="Lọc từ vựng">
+          <button class="filter-pill active" data-filter="all" type="button">Tất cả</button>
+          <button class="filter-pill" data-filter="unlearned" type="button">Chưa thuộc</button>
+          <button class="filter-pill" data-filter="review" type="button">Cần ôn lại</button>
+          <button class="filter-pill" data-filter="learned" type="button">Đã thuộc</button>
+        </div>
+      </div>
+
+      <!-- Kết quả tìm kiếm / lọc nhanh -->
+      <div id="search-results-section" class="search-results-section hidden">
+        <div class="section-header">
+          <h2 id="search-results-title">Kết quả tìm kiếm</h2>
+          <button class="btn-text" id="btn-close-search-results" type="button">Quay lại 8 chủ đề</button>
+        </div>
+        <div id="search-results-grid" class="word-results-grid"></div>
+      </div>
+
+      <!-- Lưới 8 chủ đề -->
+      <div id="topics-section">
+        <div class="section-header">
+          <h2>📚 8 Chủ đề từ vựng cốt lõi</h2>
+          <span class="section-sub">Chọn một chủ đề để bắt đầu học từng thẻ</span>
+        </div>
+        <div id="topics-grid" class="topics-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. CHẾ ĐỘ FLASHCARD THÔNG MINH ==================== -->
+    <section id="view-flashcard" class="view">
+      <div class="view-toolbar">
+        <div class="toolbar-left">
+          <label for="fc-topic-select" class="sr-only">Chọn chủ đề</label>
+          <select id="fc-topic-select" class="select-input"></select>
+
+          <label for="fc-filter-select" class="sr-only">Lọc thẻ</label>
+          <select id="fc-filter-select" class="select-input">
+            <option value="all">Tất cả từ</option>
+            <option value="unlearned">Chưa thuộc</option>
+            <option value="review">Cần ôn lại</option>
+            <option value="learned">Đã thuộc</option>
+          </select>
+        </div>
+
+        <div class="toolbar-right">
+          <button class="btn btn-ghost btn-sm" id="btn-fc-shuffle" type="button" title="Xáo trộn thứ tự thẻ">
+            🔀 Trộn thẻ
+          </button>
+          <span class="counter-pill" id="fc-counter">0 / 0</span>
+        </div>
+      </div>
+
+      <!-- Thanh tiến độ phiên học Flashcard -->
+      <div class="session-progress-wrap">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="fc-progress-bar" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Khu vực thẻ lật 3D -->
+      <div id="fc-empty-state" class="empty-state hidden">
+        <div class="empty-icon">🎉</div>
+        <h3>Không có thẻ nào trong bộ lọc này!</h3>
+        <p>Bạn đã hoàn thành hết hoặc chưa có từ nào ở mục này. Hãy đổi bộ lọc hoặc chọn chủ đề khác nhé.</p>
+        <button class="btn btn-primary" id="btn-fc-reset-filter" type="button">Xem tất cả từ trong chủ đề</button>
+      </div>
+
+      <div id="fc-stage" class="flashcard-stage">
+        <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Lật thẻ từ vựng">
+          <!-- Mặt trước -->
+          <div class="flashcard-face flashcard-front">
+            <div class="fc-top-meta">
+              <span class="fc-topic-tag" id="fc-topic-tag">Chủ đề 1</span>
+              <span class="fc-status-tag" id="fc-status-tag">Mới</span>
+            </div>
+
+            <div class="fc-pair-note hidden" id="fc-pair-front"></div>
+
+            <div class="fc-hanzi-main" id="fc-hanzi">你好</div>
+
+            <div class="fc-audio-row">
+              <button class="audio-btn primary-audio" id="btn-fc-speak-normal" type="button">
+                <span>🔊</span> Đọc thường
+              </button>
+              <button class="audio-btn slow-audio" id="btn-fc-speak-slow" type="button">
+                <span>🐢</span> Đọc chậm (0.7x)
+              </button>
+            </div>
+
+            <div class="fc-flip-hint">👆 Nhấn vào thẻ hoặc phím Space để lật xem nghĩa</div>
+          </div>
+
+          <!-- Mặt sau -->
+          <div class="flashcard-face flashcard-back">
+            <div class="fc-top-meta">
+              <span class="fc-hanzi-mini" id="fc-hanzi-back">你好</span>
+              <button class="btn-chip" id="btn-fc-open-write" type="button">
+                ✍️ Tập viết chữ này
+              </button>
+            </div>
+
+            <div class="fc-pinyin-main" id="fc-pinyin"></div>
+            <div class="fc-meaning-main" id="fc-meaning">xin chào</div>
+            <div class="fc-pair-note hidden" id="fc-pair-back"></div>
+
+            <!-- Ví dụ siêu cơ bản -->
+            <div class="fc-example-box">
+              <div class="fc-example-header">
+                <span>💬 Ví dụ cơ bản</span>
+                <button class="icon-mini-btn" id="btn-fc-speak-example" type="button" title="Nghe câu ví dụ">
+                  🔊 Nghe câu
+                </button>
+              </div>
+              <div class="fc-example-hanzi" id="fc-ex-hanzi"></div>
+              <div class="fc-example-pinyin" id="fc-ex-pinyin"></div>
+              <div class="fc-example-meaning" id="fc-ex-meaning"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thanh nút hành động dưới thẻ -->
+        <div class="fc-controls">
+          <button class="btn btn-outline" id="btn-fc-prev" type="button" aria-label="Thẻ trước">
+            ← Trước
+          </button>
+
+          <div class="fc-mark-group">
+            <button class="btn btn-warning" id="btn-fc-review" type="button">
+              🔄 Cần ôn lại
+            </button>
+            <button class="btn btn-success" id="btn-fc-learned" type="button">
+              ✅ Đã thuộc
+            </button>
+          </div>
+
+          <button class="btn btn-outline" id="btn-fc-next" type="button" aria-label="Thẻ tiếp theo">
+            Tiếp →
+          </button>
+        </div>
+
+        <p class="keyboard-hint">
+          Phím tắt: <kbd>Space</kbd> lật thẻ · <kbd>←</kbd> <kbd>→</kbd> chuyển thẻ · <kbd>A</kbd> nghe phát âm
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== 3. TẬP VIẾT CHỮ HÁN (STROKE ORDER) ==================== -->
+    <section id="view-writing" class="view">
+      <div class="view-toolbar">
+        <div class="toolbar-left">
+          <label for="write-topic-select" class="sr-only">Chọn chủ đề tập viết</label>
+          <select id="write-topic-select" class="select-input"></select>
+        </div>
+        <div class="toolbar-right">
+          <span class="toolbar-hint">Tô từng nét trực tiếp bằng chuột hoặc ngón tay</span>
+        </div>
+      </div>
+
+      <!-- Dải chọn từ trong chủ đề -->
+      <div class="word-strip" id="write-word-strip" aria-label="Danh sách từ tập viết"></div>
+
+      <div class="writing-workspace">
+        <!-- Thông tin từ đang tập viết -->
+        <div class="writing-info-card">
+          <div class="writing-word-header">
+            <div>
+              <div class="writing-hanzi-title" id="write-word-hanzi">你好</div>
+              <div class="writing-pinyin" id="write-word-pinyin"></div>
+              <div class="writing-meaning" id="write-word-meaning">xin chào</div>
+            </div>
+            <div class="writing-audio-btns">
+              <button class="audio-btn primary-audio" id="btn-write-speak" type="button">🔊 Nghe</button>
+              <button class="audio-btn slow-audio" id="btn-write-speak-slow" type="button">🐢 Chậm</button>
+            </div>
+          </div>
+
+          <!-- Chọn từng chữ Hán trong từ nhiều chữ -->
+          <div class="char-selector-wrap">
+            <span class="char-selector-label">Chọn chữ để tập viết:</span>
+            <div id="write-char-tabs" class="char-tabs"></div>
+          </div>
+
+          <div class="writing-tips">
+            <h4>💡 Mẹo nhớ thứ tự nét cơ bản</h4>
+            <ul>
+              <li><strong>Ngang trước, sổ sau</strong> (一 trước, 丨 sau)</li>
+              <li><strong>Trên trước, dưới sau</strong> · <strong>Trái trước, phải sau</strong></li>
+              <li><strong>Ngoài trước, trong sau</strong> · <strong>Vào nhà rồi mới đóng cửa</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Khung ô chữ điền (Tian Zi Ge) Hanzi Writer -->
+        <div class="writing-canvas-card">
+          <div class="tianzige-frame">
+            <svg class="tianzige-grid" viewBox="0 0 280 280" aria-hidden="true">
+              <line x1="0" y1="0" x2="280" y2="280" stroke="#F0DDD5" stroke-width="1.5" stroke-dasharray="6,6" />
+              <line x1="280" y1="0" x2="0" y2="280" stroke="#F0DDD5" stroke-width="1.5" stroke-dasharray="6,6" />
+              <line x1="140" y1="0" x2="140" y2="280" stroke="#EBCBC0" stroke-width="1.5" stroke-dasharray="6,4" />
+              <line x1="0" y1="140" x2="280" y2="140" stroke="#EBCBC0" stroke-width="1.5" stroke-dasharray="6,4" />
+            </svg>
+            <div id="hanzi-writer-target"></div>
+          </div>
+
+          <div id="write-feedback" class="write-feedback">
+            Nhấn <strong>"Tự tập viết"</strong> rồi vẽ từng nét vào khung nhé!
+          </div>
+
+          <div class="writing-controls">
+            <button class="btn btn-secondary" id="btn-write-animate" type="button">
+              ▶️ Xem nét viết
+            </button>
+            <button class="btn btn-primary" id="btn-write-quiz" type="button">
+              ✍️ Tự tập viết
+            </button>
+            <button class="btn btn-outline btn-sm" id="btn-write-outline" type="button">
+              👁️ Ẩn nét mờ
+            </button>
+            <button class="btn btn-ghost btn-sm" id="btn-write-reset" type="button">
+              🔄 Viết lại
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. TRẮC NGHIỆM NHANH (QUIZ) ==================== -->
+    <section id="view-quiz" class="view">
+      <div class="view-toolbar">
+        <div class="toolbar-left">
+          <label for="quiz-topic-select" class="sr-only">Chọn phạm vi câu hỏi</label>
+          <select id="quiz-topic-select" class="select-input"></select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary btn-sm" id="btn-quiz-restart" type="button">
+            🔄 Tạo đề mới
+          </button>
+        </div>
+      </div>
+
+      <div id="quiz-container" class="quiz-card">
+        <div class="quiz-header">
+          <span class="counter-pill" id="quiz-progress-text">Câu 1 / 10</span>
+          <div class="progress-bar-track quiz-track">
+            <div class="progress-bar-fill" id="quiz-progress-bar" style="width: 10%"></div>
+          </div>
+          <span class="quiz-score-pill">Đúng: <strong id="quiz-score">0</strong></span>
+        </div>
+
+        <div class="quiz-type-badge" id="quiz-type-badge">Nhìn chữ Hán chọn nghĩa</div>
+
+        <div class="quiz-prompt" id="quiz-prompt">
+          <!-- Nội dung câu hỏi được render bởi JS -->
+        </div>
+
+        <div class="quiz-options" id="quiz-options"></div>
+
+        <div class="quiz-feedback-bar hidden" id="quiz-feedback-bar">
+          <div id="quiz-feedback-text"></div>
+          <button class="btn btn-primary btn-sm" id="btn-quiz-next" type="button">Tiếp tục →</button>
+        </div>
+      </div>
+
+      <!-- Màn hình hoàn thành Quiz -->
+      <div id="quiz-summary" class="summary-card hidden">
+        <div class="summary-trophy">🏆</div>
+        <h2 id="quiz-summary-title">Xuất sắc!</h2>
+        <p id="quiz-summary-desc">Bạn đã hoàn thành bài trắc nghiệm nhanh.</p>
+        <div class="summary-stats">
+          <div class="summary-stat">
+            <strong id="quiz-final-score">0/10</strong>
+            <span>Câu đúng</span>
+          </div>
+          <div class="summary-stat">
+            <strong id="quiz-final-xp">+0 XP</strong>
+            <span>Điểm thưởng</span>
+          </div>
+        </div>
+        <div class="summary-actions">
+          <button class="btn btn-primary" id="btn-quiz-play-again" type="button">🎯 Làm vòng mới</button>
+          <button class="btn btn-outline" id="btn-quiz-home" type="button">🏠 Về trang chủ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. GAME GHÉP THẺ (MATCHING GAME) ==================== -->
+    <section id="view-matching" class="view">
+      <div class="view-toolbar">
+        <div class="toolbar-left">
+          <label for="match-topic-select" class="sr-only">Chọn chủ đề ghép thẻ</label>
+          <select id="match-topic-select" class="select-input"></select>
+        </div>
+        <div class="toolbar-right">
+          <div class="match-stats">
+            <span class="counter-pill">⏱️ <strong id="match-timer">00:00</strong></span>
+            <span class="counter-pill">🎯 <strong id="match-pairs">0 / 6</strong></span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-match-restart" type="button">🔄 Ván mới</button>
+        </div>
+      </div>
+
+      <p class="match-instruction">
+        Chọn 1 thẻ <strong>Chữ Hán</strong> và 1 thẻ <strong>Nghĩa tiếng Việt</strong> tương ứng để ghép cặp thật nhanh!
+      </p>
+
+      <div id="match-board" class="match-board"></div>
+
+      <!-- Màn hình hoàn thành Matching Game -->
+      <div id="match-summary" class="summary-card hidden">
+        <div class="summary-trophy">🎉</div>
+        <h2>Hoàn thành tuyệt vời!</h2>
+        <p>Trí nhớ phản xạ tiếng Trung của bạn đang tiến bộ rất nhanh!</p>
+        <div class="summary-stats">
+          <div class="summary-stat">
+            <strong id="match-final-time">00:00</strong>
+            <span>Thời gian</span>
+          </div>
+          <div class="summary-stat">
+            <strong id="match-final-moves">0</strong>
+            <span>Lượt chọn</span>
+          </div>
+          <div class="summary-stat">
+            <strong id="match-final-xp">+0 XP</strong>
+            <span>Điểm thưởng</span>
+          </div>
+        </div>
+        <div class="summary-actions">
+          <button class="btn btn-primary" id="btn-match-play-again" type="button">🧩 Chơi ván mới</button>
+          <button class="btn btn-outline" id="btn-match-home" type="button">🏠 Về trang chủ</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Thanh điều hướng dưới cùng cho điện thoại -->
+  <nav class="mobile-nav" aria-label="Điều hướng di động">
+    <button class="mobile-nav-btn active" data-view="dashboard" type="button">
+      <span>🏠</span><small>Tổng quan</small>
+    </button>
+    <button class="mobile-nav-btn" data-view="flashcard" type="button">
+      <span>🃏</span><small>Flashcard</small>
+    </button>
+    <button class="mobile-nav-btn" data-view="writing" type="button">
+      <span>✍️</span><small>Tập viết</small>
+    </button>
+    <button class="mobile-nav-btn" data-view="quiz" type="button">
+      <span>🎯</span><small>Trắc nghiệm</small>
+    </button>
+    <button class="mobile-nav-btn" data-view="matching" type="button">
+      <span>🧩</span><small>Ghép thẻ</small>
+    </button>
+  </nav>
+
+  <!-- Modal Huy hiệu & Tiến độ -->
+  <div id="badges-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="badges-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="badges-modal-title">🏆 Huy hiệu hoàn thành chủ đề</h2>
+        <button class="icon-btn" id="btn-close-badges" type="button" aria-label="Đóng">✕</button>
+      </div>
+      <p class="modal-sub">Học thuộc 100% từ vựng trong mỗi chủ đề để mở khóa huy hiệu tương ứng!</p>
+      <div id="badges-grid" class="badges-grid"></div>
+      <div class="modal-footer">
+        <button class="btn-text danger-text" id="btn-reset-progress" type="button">Đặt lại toàn bộ tiến độ</button>
+        <button class="btn btn-primary btn-sm" id="btn-close-badges-bottom" type="button">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dữ liệu từ vựng JSON & Logic ứng dụng -->
+  <script src="data/vocab.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
